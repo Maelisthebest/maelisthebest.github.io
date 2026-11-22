@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maelist - Aufteil-Nim</title>
+    <style>
+        :root {
+            --primary: #3498db;
+            --success: #2ecc71;
+            --warning: #f1c40f;
+            --danger: #e74c3c;
+            --purple: #9b59b6;
+            --dark: #2c3e50;
+            --bg: #f4f7f6;
+        }
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background: var(--bg); 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            margin: 0; 
+            padding: 20px 0; 
+            box-sizing: border-box; 
+        }
+        .container { 
+            background: white; 
+            padding: 30px; 
+            border-radius: 20px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); 
+            text-align: center; 
+            width: 92%; 
+            max-width: 520px; 
+        }
+        h1 { color: var(--dark); margin-top: 0; margin-bottom: 10px; font-size: 24px; }
+        .subtitle { color: #7f8c8d; font-size: 13px; margin-bottom: 20px; line-height: 1.4; }
+        
+        .card {
+            background: #f8f9fa;
+            border-radius: 14px;
+            padding: 15px;
+            margin-bottom: 18px;
+            border: 1px solid #e9ecef;
+            text-align: left;
+        }
+        .card h3 { margin: 0 0 12px 0; font-size: 15px; color: var(--dark); display: flex; align-items: center; justify-content: space-between; }
+
+        /* Online Spieler & Herausforderungen */
+        .player-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            background: white;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+        }
+        .player-row:last-child { margin-bottom: 0; }
+        .online-dot {
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            background: var(--success);
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        .btn {
+            border: none;
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+            transition: transform 0.15s, opacity 0.15s;
+            color: white;
+        }
+        .btn:hover:not(:disabled) { transform: translateY(-2px); opacity: 0.92; }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .btn-primary { background: var(--primary); }
+        .btn-success { background: var(--success); }
+        .btn-danger { background: var(--danger); }
+        .btn-purple { background: var(--purple); }
+        .btn-secondary { background: #95a5a6; }
+        .btn-full { width: 100%; padding: 14px; font-size: 15px; border-radius: 12px; margin-top: 10px; }
+
+        /* Spielfeld */
+        .turn-banner {
+            padding: 12px;
+            border-radius: 12px;
+            font-weight: bold;
+            margin-bottom: 18px;
+            font-size: 15px;
+        }
+        .turn-me { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .turn-opp { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+        .turn-end { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+
+        .heaps-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin: 18px 0;
+        }
+        .heap-box {
+            background: white;
+            border: 2px solid #dee2e6;
+            border-radius: 14px;
+            padding: 12px 16px;
+            min-width: 75px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        .heap-box:hover:not(.disabled) { border-color: var(--primary); transform: translateY(-2px); }
+        .heap-box.selected {
+            border-color: var(--purple);
+            background: #f5eef8;
+            box-shadow: 0 4px 12px rgba(155, 89, 182, 0.2);
+        }
+        .heap-box.disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            background: #f1f3f5;
+        }
+        .heap-count { font-size: 24px; font-weight: bold; color: var(--dark); }
+        .heap-dots { font-size: 10px; color: var(--primary); letter-spacing: 1px; margin-top: 4px; word-break: break-all; max-width: 85px; }
+
+        /* Aufteil-Steuerung */
+        .split-panel {
+            background: #f8f9fa;
+            border-radius: 14px;
+            padding: 16px;
+            border: 1px solid #e9ecef;
+            margin-top: 15px;
+        }
+        .mode-switch {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .mode-btn {
+            flex: 1;
+            padding: 10px;
+            border-radius: 10px;
+            border: 2px solid #dee2e6;
+            background: white;
+            font-weight: bold;
+            cursor: pointer;
+            color: var(--dark);
+        }
+        .mode-btn.active {
+            border-color: var(--purple);
+            background: var(--purple);
+            color: white;
+        }
+        .split-inputs {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            align-items: center;
+            margin: 12px 0;
+        }
+        .split-inputs input {
+            width: 65px;
+            padding: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            text-align: center;
+            border: 2px solid #ced4da;
+            border-radius: 10px;
+            color: var(--dark);
+        }
+        .split-inputs input:focus { outline: none; border-color: var(--purple); }
+        .split-auto-box {
+            width: 65px;
+            padding: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            text-align: center;
+            background: #e9ecef;
+            border: 2px dashed #adb5bd;
+            border-radius: 10px;
+            color: var(--dark);
+        }
+        .validation-msg { font-size: 13px; color: var(--danger); min-height: 18px; margin-bottom: 8px; font-weight: 500; }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 18px;
+            color: var(--primary);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .footer { margin-top: 15px; font-size: 12px; color: #999; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🪨 Aufteil-Nim</h1>
+    <div class="subtitle">
+        Start: 15–25 Punkte. Wer am Zug ist, teilt einen Haufen in <b>2 oder 3 neue Haufen</b> auf (mind. 1 Punkt pro Haufen). Wer nicht mehr teilen kann, verliert!
+    </div>
+
+    <!-- LOBBY ANSICHT -->
+    <div id="lobby-view">
+        <!-- Eingehende Herausforderungen -->
+        <div id="challenges-card" class="card hidden" style="border-color: var(--warning); background: #fffdf5;">
+            <h3>⚔️ Eingehende Herausforderungen</h3>
+            <div id="challenges-list"></div>
+        </div>
+
+        <!-- Online Spieler -->
+        <div class="card">
+            <h3>
+                <span>🟢 Gerade Online</span>
+                <span id="online-count" style="font-size: 12px; color: #7f8c8d;">0 Spieler</span>
+            </h3>
+            <div id="online-list">
+                <div style="color: #999; font-size: 13px;">Suche nach Spielern...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SPIEL ANSICHT -->
+    <div id="game-view" class="hidden">
+        <div id="turn-banner" class="turn-banner">Lade Spiel...</div>
+
+        <div style="font-size: 13px; color: #6c757d;">Wähle einen Haufen (mindestens 2 Punkte) zum Aufteilen:</div>
+        <div id="heaps-container" class="heaps-grid"></div>
+
+        <!-- Aufteil-Box (nur sichtbar wenn man am Zug ist & Haufen gewählt hat) -->
+        <div id="split-panel" class="split-panel hidden">
+            <div style="font-weight: bold; font-size: 14px; margin-bottom: 10px; color: var(--dark);">
+                Haufen (<span id="selected-heap-size">0</span> Punkte) aufteilen in:
+            </div>
+            
+            <div class="mode-switch">
+                <button type="button" id="btn-mode-2" class="mode-btn active">2 Haufen</button>
+                <button type="button" id="btn-mode-3" class="mode-btn">3 Haufen</button>
+            </div>
+
+            <div class="split-inputs">
+                <input type="number" id="part1" min="1" value="1" title="Teil 1">
+                <span style="font-weight: bold;">+</span>
+                <input type="number" id="part2" min="1" value="1" class="hidden" title="Teil 2">
+                <span id="plus2" style="font-weight: bold;" class="hidden">+</span>
+                <div id="part-rest" class="split-auto-box" title="Restlicher Haufen">0</div>
+            </div>
+
+            <div id="split-error" class="validation-msg"></div>
+            <button type="button" id="confirm-split-btn" class="btn btn-purple btn-full">Zug ausführen ✅</button>
+        </div>
+
+        <button type="button" id="leave-game-btn" class="btn btn-secondary btn-full" style="margin-top: 20px;">Spiel verlassen / Zurück zur Lobby</button>
+    </div>
+
+    <a href="zentrale.html" class="back-link">← Zurück zur Zentrale</a>
+    <div class="footer" id="user-display">Lade Nutzerdaten...</div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getDatabase, ref, get, set, update, remove, onValue, push, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyCp6Aon4b-sLmUdRaf3sdyKN0y4QK2Zil4",
+        authDomain: "maelist-chat.firebaseapp.com",
+        databaseURL: "https://maelist-chat-default-rtdb.firebaseio.com/",
+        projectId: "maelist-chat",
+        storageBucket: "maelist-chat.firebasestorage.app",
+        messagingSenderId: "87392900284",
+        appId: "1:87392900284:web:fd39fe7161bfa828976cb9"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const auth = getAuth(app);
+
+    let currentUser = null;
+    let currentUsername = "User";
+    let heartbeatInterval = null;
+    let onlinePlayersCache = {};
+    let sentChallenges = {};
+
+    // Aktueller Spielzustand
+    let activeGameId = null;
+    let activeGameData = null;
+    let unsubscribeGame = null;
+    let selectedHeapIndex = null;
+    let splitPartsCount = 2; // 2 oder 3
+
+    // UI Elemente
+    const lobbyView = document.getElementById("lobby-view");
+    const gameView = document.getElementById("game-view");
+    const onlineListEl = document.getElementById("online-list");
+    const onlineCountEl = document.getElementById("online-count");
+    const challengesCard = document.getElementById("challenges-card");
+    const challengesListEl = document.getElementById("challenges-list");
+
+    const turnBanner = document.getElementById("turn-banner");
+    const heapsContainer = document.getElementById("heaps-container");
+    const splitPanel = document.getElementById("split-panel");
+    const selectedHeapSizeEl = document.getElementById("selected-heap-size");
+    const btnMode2 = document.getElementById("btn-mode-2");
+    const btnMode3 = document.getElementById("btn-mode-3");
+    const inputPart1 = document.getElementById("part1");
+    const inputPart2 = document.getElementById("part2");
+    const plus2El = document.getElementById("plus2");
+    const partRestEl = document.getElementById("part-rest");
+    const splitErrorEl = document.getElementById("split-error");
+    const confirmSplitBtn = document.getElementById("confirm-split-btn");
+    const leaveGameBtn = document.getElementById("leave-game-btn");
+
+    // 1. Auth & Puffer (genau wie in deiner Zentrale)
+    onAuthStateChanged(auth, async (user) => {
+        if (user) {
+            currentUser = user;
+            try {
+                const snap = await get(ref(db, `users/${user.uid}/username`));
+                currentUsername = snap.val() || "User";
+                document.getElementById("user-display").innerText = `Eingeloggt als ${currentUsername}`;
+                initNimSystem();
+            } catch (e) {
+                console.error("Fehler beim Abrufen des Usernamens:", e);
+            }
+        } else {
+            setTimeout(() => {
+                const isBot = /bot|google|baidu|bing|msn|duckduckbot|teoma|slurp|crawler/i.test(navigator.userAgent);
+                if (!auth.currentUser && !isBot) {
+                    window.location.href = "index.html";
+                }
+            }, 1000);
+        }
+    });
+
+    // 2. Nim Realtime System starten
+    function initNimSystem() {
+        const myOnlineRef = ref(db, `nim/online/${currentUser.uid}`);
+
+        // Beim Schließen des Tabs automatisch entfernen
+        onDisconnect(myOnlineRef).remove();
+
+        // Jede Sekunde Timestamp senden
+        const sendHeartbeat = () => {
+            set(myOnlineRef, {
+                username: currentUsername,
+                lastSeen: Date.now(),
+                inGame: activeGameId || false
+            });
+        };
+        sendHeartbeat();
+        heartbeatInterval = setInterval(sendHeartbeat, 1000);
+
+        // Online-Spieler überwachen
+        onValue(ref(db, "nim/online"), (snapshot) => {
+            onlinePlayersCache = snapshot.val() || {};
+            renderOnlinePlayers();
+        });
+
+        // Regelmäßig UI aktualisieren, falls jemand ohne Disconnect-Event offline geht (Timestamp älter als 4 Sek.)
+        setInterval(renderOnlinePlayers, 1500);
+
+        // Eingehende Herausforderungen überwachen
+        onValue(ref(db, `nim/challenges/${currentUser.uid}`), (snapshot) => {
+            const challenges = snapshot.val() || {};
+            renderChallenges(challenges);
+        });
+
+        // Prüfen, ob ein aktives Spiel für diesen Nutzer gestartet wurde
+        onValue(ref(db, `nim/userActiveGame/${currentUser.uid}`), (snapshot) => {
+            const gameId = snapshot.val();
+            if (gameId && gameId !== activeGameId) {
+                joinGame(gameId);
+            } else if (!gameId && activeGameId) {
+                exitGameToLobby(false);
+            }
+        });
+    }
+
+    // 3. Online-Liste rendern
+    function renderOnlinePlayers() {
+        const now = Date.now();
+        const activeUids = Object.keys(onlinePlayersCache).filter(uid => {
+            const p = onlinePlayersCache[uid];
+            return p && p.lastSeen && (now - p.lastSeen <= 4500); // 4.5 Sekunden Toleranz bei 1s Takt
+        });
+
+        onlineCountEl.innerText = `${activeUids.length} Spieler`;
+        onlineListEl.innerHTML = "";
+
+        const others = activeUids.filter(uid => uid !== currentUser.uid);
+
+        if (others.length === 0) {
+            onlineListEl.innerHTML = `<div style="color: #999; font-size: 13px;">Momentan ist sonst niemand online.</div>`;
+            return;
+        }
+
+        others.forEach(uid => {
+            const player = onlinePlayersCache[uid];
+            const row = document.createElement("div");
+            row.className = "player-row";
+
+            const nameSpan = document.createElement("span");
+            nameSpan.innerHTML = `<span class="online-dot"></span><b>${escapeHtml(player.username)}</b>` + 
+                                 (player.inGame ? ` <small style="color:#e67e22;">(im Spiel)</small>` : "");
+
+            const actionBtn = document.createElement("button");
+            actionBtn.className = "btn btn-primary";
+
+            if (player.inGame) {
+                actionBtn.innerText = "Beschäftigt";
+                actionBtn.disabled = true;
+            } else if (sentChallenges[uid] && (now - sentChallenges[uid] < 15000)) {
+                actionBtn.innerText = "Angefragt...";
+                actionBtn.disabled = true;
+            } else {
+                actionBtn.innerText = "Herausfordern ⚔️";
+                actionBtn.onclick = () => sendChallenge(uid, player.username);
+            }
+
+            row.appendChild(nameSpan);
+            row.appendChild(actionBtn);
+            onlineListEl.appendChild(row);
+        });
+    }
+
+    // 4. Herausforderung senden & annehmen
+    async function sendChallenge(targetUid, targetName) {
+        sentChallenges[targetUid] = Date.now();
+        renderOnlinePlayers();
+
+        const challengeRef = ref(db, `nim/challenges/${targetUid}/${currentUser.uid}`);
+        await set(challengeRef, {
+            fromUid: currentUser.uid,
+            fromName: currentUsername,
+            timestamp: Date.now()
+        });
+    }
+
+    function renderChallenges(challenges) {
+        const now = Date.now();
+        const validKeys = Object.keys(challenges).filter(fromUid => {
+            return challenges[fromUid] && (now - challenges[fromUid].timestamp < 60000); // 1 Min gültig
+        });
+
+        if (validKeys.length === 0) {
+            challengesCard.classList.add("hidden");
+            return;
+        }
+
+        challengesCard.classList.remove("hidden");
+        challengesListEl.innerHTML = "";
+
+        validKeys.forEach(fromUid => {
+            const ch = challenges[fromUid];
+            const row = document.createElement("div");
+            row.className = "player-row";
+
+            row.innerHTML = `<span><b>${escapeHtml(ch.fromName)}</b> fordert dich heraus!</span>`;
+
+            const btnGroup = document.createElement("div");
+            btnGroup.style.display = "flex";
+            btnGroup.style.gap = "6px";
+
+            const acceptBtn = document.createElement("button");
+            acceptBtn.className = "btn btn-success";
+            acceptBtn.innerText = "Annehmen";
+            acceptBtn.onclick = () => acceptChallenge(ch);
+
+            const declineBtn = document.createElement("button");
+            declineBtn.className = "btn btn-danger";
+            declineBtn.innerText = "✕";
+            declineBtn.onclick = () => remove(ref(db, `nim/challenges/${currentUser.uid}/${fromUid}`));
+
+            btnGroup.appendChild(acceptBtn);
+            btnGroup.appendChild(declineBtn);
+            row.appendChild(btnGroup);
+            challengesListEl.appendChild(row);
+        });
+    }
+
+    async function acceptChallenge(challenge) {
+        // Herausforderung löschen
+        await remove(ref(db, `nim/challenges/${currentUser.uid}/${challenge.fromUid}`));
+
+        // Zufälliger Starthaufen zwischen 15 und 25
+        const startHeap = Math.floor(Math.random() * (25 - 15 + 1)) + 15;
+        const starterUid = Math.random() < 0.5 ? currentUser.uid : challenge.fromUid;
+
+        const newGameRef = push(ref(db, "nim/games"));
+        const gameId = newGameRef.key;
+
+        await set(newGameRef, {
+            player1: { uid: challenge.fromUid, name: challenge.fromName },
+            player2: { uid: currentUser.uid, name: currentUsername },
+            heaps: [startHeap],
+            turn: starterUid,
+            status: "playing",
+            winner: null,
+            lastMoveText: `Spiel gestartet mit einem Haufen von ${startHeap} Punkten.`
+        });
+
+        // Beide Spieler in das Spiel leiten
+        await update(ref(db, "nim/userActiveGame"), {
+            [challenge.fromUid]: gameId,
+            [currentUser.uid]: gameId
+        });
+    }
+
+    // 5. Spiel-Logik & Spielfeld
+    function joinGame(gameId) {
+        activeGameId = gameId;
+        selectedHeapIndex = null;
+        lobbyView.classList.add("hidden");
+        gameView.classList.remove("hidden");
+
+        if (unsubscribeGame) unsubscribeGame();
+
+        unsubscribeGame = onValue(ref(db, `nim/games/${gameId}`), (snapshot) => {
+            const data = snapshot.val();
+            if (!data) {
+                exitGameToLobby(true);
+                return;
+            }
+            activeGameData = data;
+            renderGameBoard();
+        });
+    }
+
+    function renderGameBoard() {
+        if (!activeGameData) return;
+        const { player1, player2, heaps, turn, status, winner, lastMoveText } = activeGameData;
+        const isMyTurn = (turn === currentUser.uid) && (status === "playing");
+        const opponent = player1.uid === currentUser.uid ? player2 : player1;
+
+        // Status-Banner aktualisieren
+        turnBanner.className = "turn-banner";
+        if (status === "finished") {
+            turnBanner.classList.add("turn-end");
+            if (winner === currentUser.uid) {
+                turnBanner.innerHTML = `🏆 Du hast gewonnen! (${escapeHtml(opponent.name)} kann keinen Zug mehr machen)`;
+            } else {
+                turnBanner.innerHTML = `💀 Verloren! ${escapeHtml(opponent.name)} hat gewonnen.`;
+            }
+        } else if (status === "aborted") {
+            turnBanner.classList.add("turn-end");
+            turnBanner.innerHTML = `🚪 Das Spiel wurde beendet.`;
+        } else if (isMyTurn) {
+            turnBanner.classList.add("turn-me");
+            turnBanner.innerHTML = `🟢 Du bist am Zug! (Gegner: ${escapeHtml(opponent.name)})`;
+        } else {
+            turnBanner.classList.add("turn-opp");
+            turnBanner.innerHTML = `⏳ ${escapeHtml(opponent.name)} ist am Zug...`;
+        }
+
+        // Haufen zeichnen
+        heapsContainer.innerHTML = "";
+        (heaps || []).forEach((size, index) => {
+            const box = document.createElement("div");
+            box.className = "heap-box";
+            const canSplit = size >= 2;
+
+            if (!isMyTurn || !canSplit) {
+                box.classList.add("disabled");
+            }
+            if (isMyTurn && selectedHeapIndex === index && canSplit) {
+                box.classList.add("selected");
+            }
+
+            box.innerHTML = `
+                <div class="heap-count">${size}</div>
+                <div class="heap-dots">${"●".repeat(size)}</div>
+            `;
+
+            if (isMyTurn && canSplit) {
+                box.onclick = () => selectHeap(index, size);
+            }
+
+            heapsContainer.appendChild(box);
+        });
+
+        // Falls gewählter Haufen nicht mehr existiert oder man nicht mehr dran ist -> Panel verstecken
+        if (!isMyTurn || selectedHeapIndex === null || !heaps[selectedHeapIndex] || heaps[selectedHeapIndex] < 2) {
+            selectedHeapIndex = null;
+            splitPanel.classList.add("hidden");
+        } else {
+            splitPanel.classList.remove("hidden");
+            updateSplitCalculation();
+        }
+    }
+
+    function selectHeap(index, size) {
+        selectedHeapIndex = index;
+        selectedHeapSizeEl.innerText = size;
+
+        // Standardmäßig 2 Haufen aktivieren (bei Größe 2 geht ohnehin nur 2 Haufen: 1+1)
+        setSplitMode(2);
+        inputPart1.value = 1;
+        inputPart2.value = 1;
+        renderGameBoard();
+    }
+
+    function setSplitMode(count) {
+        const currentSize = activeGameData?.heaps?.[selectedHeapIndex] || 0;
+        if (count === 3 && currentSize < 3) {
+            splitErrorEl.innerText = "Für 3 Haufen braucht der Haufen mindestens 3 Punkte!";
+            return;
+        }
+        splitPartsCount = count;
+        btnMode2.classList.toggle("active", count === 2);
+        btnMode3.classList.toggle("active", count === 3);
+
+        if (count === 2) {
+            inputPart2.classList.add("hidden");
+            plus2El.classList.add("hidden");
+        } else {
+            inputPart2.classList.remove("hidden");
+            plus2El.classList.remove("hidden");
+        }
+        updateSplitCalculation();
+    }
+
+    btnMode2.onclick = () => setSplitMode(2);
+    btnMode3.onclick = () => setSplitMode(3);
+    inputPart1.oninput = updateSplitCalculation;
+    inputPart2.oninput = updateSplitCalculation;
+
+    function updateSplitCalculation() {
+        if (selectedHeapIndex === null || !activeGameData) return;
+        const total = activeGameData.heaps[selectedHeapIndex];
+        const p1 = parseInt(inputPart1.value, 10) || 0;
+        const p2 = splitPartsCount === 3 ? (parseInt(inputPart2.value, 10) || 0) : 0;
+        const rest = total - p1 - p2;
+
+        partRestEl.innerText = rest;
+
+        if (p1 < 1 || (splitPartsCount === 3 && p2 < 1) || rest < 1) {
+            splitErrorEl.innerText = "Jeder neue Haufen muss mindestens 1 Punkt haben!";
+            confirmSplitBtn.disabled = true;
+        } else {
+            splitErrorEl.innerText = "";
+            confirmSplitBtn.disabled = false;
+        }
+    }
+
+    // Zug bestätigen & in Firebase speichern
+    confirmSplitBtn.onclick = async () => {
+        if (selectedHeapIndex === null || !activeGameData) return;
+        const total = activeGameData.heaps[selectedHeapIndex];
+        const p1 = parseInt(inputPart1.value, 10);
+        const p2 = splitPartsCount === 3 ? parseInt(inputPart2.value, 10) : 0;
+        const rest = total - p1 - p2;
+
+        if (p1 < 1 || (splitPartsCount === 3 && p2 < 1) || rest < 1) return;
+
+        // Neue Haufenliste erstellen
+        const newHeaps = [...activeGameData.heaps];
+        const replacement = splitPartsCount === 2 ? [p1, rest] : [p1, p2, rest];
+        newHeaps.splice(selectedHeapIndex, 1, ...replacement);
+        // Optional sortieren für bessere Übersicht (größte Haufen zuerst)
+        newHeaps.sort((a, b) => b - a);
+
+        const opponentUid = activeGameData.player1.uid === currentUser.uid
+            ? activeGameData.player2.uid
+            : activeGameData.player1.uid;
+
+        // Prüfen, ob der Gegner überhaupt noch einen Zug machen kann (mind. ein Haufen >= 2)
+        const opponentCanMove = newHeaps.some(h => h >= 2);
+
+        selectedHeapIndex = null;
+        splitPanel.classList.add("hidden");
+
+        await update(ref(db, `nim/games/${activeGameId}`), {
+            heaps: newHeaps,
+            turn: opponentUid,
+            status: opponentCanMove ? "playing" : "finished",
+            winner: opponentCanMove ? null : currentUser.uid
+        });
+    };
+
+    // Spiel verlassen
+    leaveGameBtn.onclick = () => exitGameToLobby(true);
+
+    async function exitGameToLobby(updateDb) {
+        if (unsubscribeGame) {
+            unsubscribeGame();
+            unsubscribeGame = null;
+        }
+        const oldGameId = activeGameId;
+        activeGameId = null;
+        activeGameData = null;
+        selectedHeapIndex = null;
+
+        gameView.classList.add("hidden");
+        lobbyView.classList.remove("hidden");
+
+        if (updateDb && currentUser) {
+            await remove(ref(db, `nim/userActiveGame/${currentUser.uid}`));
+            if (oldGameId) {
+                const snap = await get(ref(db, `nim/games/${oldGameId}`));
+                if (snap.exists() && snap.val().status === "playing") {
+                    await update(ref(db, `nim/games/${oldGameId}`), { status: "aborted" });
+                }
+            }
+        }
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.innerText = text || "";
+        return div.innerHTML;
+    }
+</script>
+</body>
+</html>
