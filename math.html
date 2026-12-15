@@ -1,0 +1,895 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maelist - Kopfrechnen</title>
+    <style>
+        :root {
+            --primary: #3498db;
+            --success: #2ecc71;
+            --warning: #f1c40f;
+            --danger: #e74c3c;
+            --purple: #9b59b6;
+            --dark: #2c3e50;
+            --bg: #f4f7f6;
+        }
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background: var(--bg); 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            margin: 0; 
+            padding: 20px 0; 
+            box-sizing: border-box; 
+        }
+        .container { 
+            background: white; 
+            padding: 30px; 
+            border-radius: 20px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); 
+            text-align: center; 
+            width: 92%; 
+            max-width: 520px; 
+        }
+        h1 { color: var(--dark); margin-top: 0; margin-bottom: 10px; font-size: 24px; }
+        .subtitle { color: #7f8c8d; font-size: 13px; margin-bottom: 20px; line-height: 1.4; }
+        
+        .card {
+            background: #f8f9fa;
+            border-radius: 14px;
+            padding: 15px;
+            margin-bottom: 18px;
+            border: 1px solid #e9ecef;
+            text-align: left;
+        }
+        .card h3 { margin: 0 0 12px 0; font-size: 15px; color: var(--dark); display: flex; align-items: center; justify-content: space-between; }
+
+        /* Runden-Auswahl vor Herausforderung */
+        .rounds-selector {
+            display: flex;
+            gap: 8px;
+            margin-top: 6px;
+        }
+        .round-opt-btn {
+            flex: 1;
+            padding: 8px 4px;
+            border-radius: 8px;
+            border: 2px solid #dee2e6;
+            background: white;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+            color: var(--dark);
+            transition: all 0.15s;
+        }
+        .round-opt-btn:hover {
+            border-color: var(--purple);
+        }
+        .round-opt-btn.active {
+            border-color: var(--purple);
+            background: var(--purple);
+            color: white;
+        }
+
+        /* Online Spieler & Herausforderungen */
+        .player-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            background: white;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+            gap: 8px;
+        }
+        .player-row:last-child { margin-bottom: 0; }
+        .online-dot {
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            background: var(--success);
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        .badge-rounds {
+            display: inline-block;
+            background: #f5eef8;
+            color: var(--purple);
+            border: 1px solid #e8daef;
+            font-size: 11px;
+            font-weight: bold;
+            padding: 2px 7px;
+            border-radius: 6px;
+            margin-left: 4px;
+        }
+        .btn {
+            border: none;
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+            transition: transform 0.15s, opacity 0.15s;
+            color: white;
+            white-space: nowrap;
+        }
+        .btn:hover:not(:disabled) { transform: translateY(-2px); opacity: 0.92; }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .btn-primary { background: var(--primary); }
+        .btn-success { background: var(--success); }
+        .btn-danger { background: var(--danger); }
+        .btn-purple { background: var(--purple); }
+        .btn-secondary { background: #95a5a6; }
+        .btn-full { width: 100%; padding: 14px; font-size: 15px; border-radius: 12px; margin-top: 10px; }
+
+        /* Spielfeld */
+        .turn-banner {
+            padding: 12px;
+            border-radius: 12px;
+            font-weight: bold;
+            margin-bottom: 16px;
+            font-size: 15px;
+        }
+        .turn-me { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .turn-opp { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+        .turn-end { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+
+        /* Scoreboard */
+        .scoreboard {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 14px;
+            padding: 12px 18px;
+            margin-bottom: 16px;
+        }
+        .score-player { flex: 1; text-align: center; }
+        .score-name { font-size: 13px; color: #7f8c8d; font-weight: 600; margin-bottom: 4px; }
+        .score-val { font-size: 26px; font-weight: bold; color: var(--dark); }
+        .score-vs { font-size: 13px; font-weight: bold; color: #adb5bd; padding: 0 10px; }
+
+        /* Timer Bar */
+        .timer-wrapper {
+            width: 100%;
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 99px;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+        .timer-bar {
+            height: 100%;
+            width: 100%;
+            background: var(--primary);
+            transition: width 0.2s linear, background-color 0.3s;
+        }
+
+        /* Rechenaufgabe */
+        .math-box {
+            background: #f8f9fa;
+            border: 2px solid #dee2e6;
+            border-radius: 16px;
+            padding: 24px 16px;
+            margin-bottom: 16px;
+        }
+        .round-tag {
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--purple);
+            margin-bottom: 8px;
+        }
+        .math-question {
+            font-size: 32px;
+            font-weight: bold;
+            color: var(--dark);
+            letter-spacing: 1px;
+            margin: 10px 0 18px 0;
+        }
+        .answer-form {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            align-items: center;
+        }
+        .answer-input {
+            width: 130px;
+            padding: 12px;
+            font-size: 22px;
+            font-weight: bold;
+            text-align: center;
+            border: 2px solid #ced4da;
+            border-radius: 12px;
+            color: var(--dark);
+        }
+        .answer-input:focus { outline: none; border-color: var(--purple); }
+        .answer-input:disabled { background: #e9ecef; }
+
+        .round-result-box {
+            background: #fffdf5;
+            border: 1px solid #ffeeba;
+            border-radius: 12px;
+            padding: 14px;
+            font-size: 14px;
+            color: var(--dark);
+            line-height: 1.5;
+            margin-top: 12px;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 18px;
+            color: var(--primary);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .footer { margin-top: 15px; font-size: 12px; color: #999; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🧮 Kopfrechnen-Duell</h1>
+    <div class="subtitle">
+        Max. 15 Sek. pro Aufgabe. Wer die <b>richtige Lösung zuerst</b> eingibt, erhält <b>2 Punkte</b>, der zweite noch <b>1 Punkt</b>!
+    </div>
+
+    <!-- LOBBY ANSICHT -->
+    <div id="lobby-view">
+        <!-- Eingehende Herausforderungen -->
+        <div id="challenges-card" class="card hidden" style="border-color: var(--warning); background: #fffdf5;">
+            <h3>⚔️ Eingehende Herausforderungen</h3>
+            <div id="challenges-list"></div>
+        </div>
+
+        <!-- Spieleinstellungen für eigene Herausforderungen -->
+        <div class="card">
+            <h3>⚙️ Rundenanzahl für Herausforderung</h3>
+            <div class="rounds-selector" id="rounds-selector">
+                <button type="button" class="round-opt-btn" data-rounds="3">3 Runden</button>
+                <button type="button" class="round-opt-btn active" data-rounds="5">5 Runden</button>
+                <button type="button" class="round-opt-btn" data-rounds="7">7 Runden</button>
+                <button type="button" class="round-opt-btn" data-rounds="10">10 Runden</button>
+            </div>
+        </div>
+
+        <!-- Online Spieler -->
+        <div class="card">
+            <h3>
+                <span>🟢 Gerade Online</span>
+                <span id="online-count" style="font-size: 12px; color: #7f8c8d;">0 Spieler</span>
+            </h3>
+            <div id="online-list">
+                <div style="color: #999; font-size: 13px;">Suche nach Spielern...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SPIEL ANSICHT -->
+    <div id="game-view" class="hidden">
+        <div id="turn-banner" class="turn-banner">Lade Spiel...</div>
+
+        <!-- Punktestand -->
+        <div class="scoreboard">
+            <div class="score-player">
+                <div class="score-name" id="score-p1-name">Spieler 1</div>
+                <div class="score-val" id="score-p1-val">0</div>
+            </div>
+            <div class="score-vs">VS</div>
+            <div class="score-player">
+                <div class="score-name" id="score-p2-name">Spieler 2</div>
+                <div class="score-val" id="score-p2-val">0</div>
+            </div>
+        </div>
+
+        <!-- Timer -->
+        <div id="timer-wrapper" class="timer-wrapper">
+            <div id="timer-bar" class="timer-bar"></div>
+        </div>
+
+        <!-- Aufgaben-Karte -->
+        <div id="math-box" class="math-box">
+            <div class="round-tag" id="round-label">Runde 1 von 5</div>
+            <div class="math-question" id="question-text">...</div>
+
+            <form id="answer-form" class="answer-form">
+                <input type="number" id="answer-input" class="answer-input" placeholder="?" autocomplete="off" required>
+                <button type="submit" id="submit-answer-btn" class="btn btn-purple" style="padding: 14px 20px; font-size: 16px;">OK ✅</button>
+            </form>
+
+            <div id="round-feedback" class="round-result-box hidden"></div>
+        </div>
+
+        <button type="button" id="leave-game-btn" class="btn btn-secondary btn-full" style="margin-top: 10px;">Spiel verlassen / Zurück zur Lobby</button>
+    </div>
+
+    <a href="zentrale.html" class="back-link">← Zurück zur Zentrale</a>
+    <div class="footer" id="user-display">Lade Nutzerdaten...</div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getDatabase, ref, get, set, update, remove, onValue, push, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyCp6Aon4b-sLmUdRaf3sdyKN0y4QK2Zil4",
+        authDomain: "maelist-chat.firebaseapp.com",
+        databaseURL: "https://maelist-chat-default-rtdb.firebaseio.com/",
+        projectId: "maelist-chat",
+        storageBucket: "maelist-chat.firebasestorage.app",
+        messagingSenderId: "87392900284",
+        appId: "1:87392900284:web:fd39fe7161bfa828976cb9"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const auth = getAuth(app);
+
+    const ROUND_DURATION_MS = 15000; // 15 Sekunden Limit (für ~10 Sek. Aufgaben)
+
+    let currentUser = null;
+    let currentUsername = "User";
+    let heartbeatInterval = null;
+    let onlinePlayersCache = {};
+    let sentChallenges = {};
+    let selectedRounds = 5; // Standardwert für Herausforderungen
+
+    // Aktueller Spielzustand
+    let activeGameId = null;
+    let activeGameData = null;
+    let unsubscribeGame = null;
+    let timerInterval = null;
+    let lastRenderedRound = null;
+    let isEvaluatingRound = false;
+
+    // UI Elemente
+    const lobbyView = document.getElementById("lobby-view");
+    const gameView = document.getElementById("game-view");
+    const onlineListEl = document.getElementById("online-list");
+    const onlineCountEl = document.getElementById("online-count");
+    const challengesCard = document.getElementById("challenges-card");
+    const challengesListEl = document.getElementById("challenges-list");
+    const roundOptBtns = document.querySelectorAll(".round-opt-btn");
+
+    const turnBanner = document.getElementById("turn-banner");
+    const scoreP1Name = document.getElementById("score-p1-name");
+    const scoreP1Val = document.getElementById("score-p1-val");
+    const scoreP2Name = document.getElementById("score-p2-name");
+    const scoreP2Val = document.getElementById("score-p2-val");
+    const timerWrapper = document.getElementById("timer-wrapper");
+    const timerBar = document.getElementById("timer-bar");
+    const mathBox = document.getElementById("math-box");
+    const roundLabel = document.getElementById("round-label");
+    const questionText = document.getElementById("question-text");
+    const answerForm = document.getElementById("answer-form");
+    const answerInput = document.getElementById("answer-input");
+    const submitAnswerBtn = document.getElementById("submit-answer-btn");
+    const roundFeedback = document.getElementById("round-feedback");
+    const leaveGameBtn = document.getElementById("leave-game-btn");
+
+    // Runden-Auswahl Buttons verknüpfen
+    roundOptBtns.forEach(btn => {
+        btn.onclick = () => {
+            roundOptBtns.forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            selectedRounds = parseInt(btn.dataset.rounds, 10) || 5;
+            renderOnlinePlayers();
+        };
+    });
+
+    // 1. Auth & Puffer (identisch zur Zentrale)
+    onAuthStateChanged(auth, async (user) => {
+        if (user) {
+            currentUser = user;
+            try {
+                const snap = await get(ref(db, `users/${user.uid}/username`));
+                currentUsername = snap.val() || "User";
+                document.getElementById("user-display").innerText = `Eingeloggt als ${currentUsername}`;
+                initMathSystem();
+            } catch (e) {
+                console.error("Fehler beim Abrufen des Usernamens:", e);
+            }
+        } else {
+            setTimeout(() => {
+                const isBot = /bot|google|baidu|bing|msn|duckduckbot|teoma|slurp|crawler/i.test(navigator.userAgent);
+                if (!auth.currentUser && !isBot) {
+                    window.location.href = "index.html";
+                }
+            }, 1000);
+        }
+    });
+
+    // 2. Kopfrechnen Realtime System starten
+    function initMathSystem() {
+        const myOnlineRef = ref(db, `math/online/${currentUser.uid}`);
+
+        onDisconnect(myOnlineRef).remove();
+
+        const sendHeartbeat = () => {
+            set(myOnlineRef, {
+                username: currentUsername,
+                lastSeen: Date.now(),
+                inGame: activeGameId || false
+            });
+        };
+        sendHeartbeat();
+        heartbeatInterval = setInterval(sendHeartbeat, 1000);
+
+        onValue(ref(db, "math/online"), (snapshot) => {
+            onlinePlayersCache = snapshot.val() || {};
+            renderOnlinePlayers();
+        });
+
+        setInterval(renderOnlinePlayers, 1500);
+
+        onValue(ref(db, `math/challenges/${currentUser.uid}`), (snapshot) => {
+            const challenges = snapshot.val() || {};
+            renderChallenges(challenges);
+        });
+
+        onValue(ref(db, `math/userActiveGame/${currentUser.uid}`), (snapshot) => {
+            const gameId = snapshot.val();
+            if (gameId && gameId !== activeGameId) {
+                joinGame(gameId);
+            } else if (!gameId && activeGameId) {
+                exitGameToLobby(false);
+            }
+        });
+    }
+
+    // 3. Online-Liste rendern
+    function renderOnlinePlayers() {
+        const now = Date.now();
+        const activeUids = Object.keys(onlinePlayersCache).filter(uid => {
+            const p = onlinePlayersCache[uid];
+            return p && p.lastSeen && (now - p.lastSeen <= 4500);
+        });
+
+        onlineCountEl.innerText = `${activeUids.length} Spieler`;
+        onlineListEl.innerHTML = "";
+
+        const others = activeUids.filter(uid => uid !== currentUser.uid);
+
+        if (others.length === 0) {
+            onlineListEl.innerHTML = `<div style="color: #999; font-size: 13px;">Momentan ist sonst niemand online.</div>`;
+            return;
+        }
+
+        others.forEach(uid => {
+            const player = onlinePlayersCache[uid];
+            const row = document.createElement("div");
+            row.className = "player-row";
+
+            const nameSpan = document.createElement("span");
+            nameSpan.innerHTML = `<span class="online-dot"></span><b>${escapeHtml(player.username)}</b>` + 
+                                 (player.inGame ? ` <small style="color:#e67e22;">(im Spiel)</small>` : "");
+
+            const actionBtn = document.createElement("button");
+            actionBtn.className = "btn btn-primary";
+
+            if (player.inGame) {
+                actionBtn.innerText = "Beschäftigt";
+                actionBtn.disabled = true;
+            } else if (sentChallenges[uid] && (now - sentChallenges[uid] < 15000)) {
+                actionBtn.innerText = "Angefragt...";
+                actionBtn.disabled = true;
+            } else {
+                actionBtn.innerText = `Herausfordern (${selectedRounds} R.) ⚔️`;
+                actionBtn.onclick = () => sendChallenge(uid);
+            }
+
+            row.appendChild(nameSpan);
+            row.appendChild(actionBtn);
+            onlineListEl.appendChild(row);
+        });
+    }
+
+    // 4. Herausforderung senden & annehmen
+    async function sendChallenge(targetUid) {
+        sentChallenges[targetUid] = Date.now();
+        renderOnlinePlayers();
+
+        const challengeRef = ref(db, `math/challenges/${targetUid}/${currentUser.uid}`);
+        await set(challengeRef, {
+            fromUid: currentUser.uid,
+            fromName: currentUsername,
+            rounds: selectedRounds,
+            timestamp: Date.now()
+        });
+    }
+
+    function renderChallenges(challenges) {
+        const now = Date.now();
+        const validKeys = Object.keys(challenges).filter(fromUid => {
+            return challenges[fromUid] && (now - challenges[fromUid].timestamp < 60000);
+        });
+
+        if (validKeys.length === 0) {
+            challengesCard.classList.add("hidden");
+            return;
+        }
+
+        challengesCard.classList.remove("hidden");
+        challengesListEl.innerHTML = "";
+
+        validKeys.forEach(fromUid => {
+            const ch = challenges[fromUid];
+            const roundsCount = ch.rounds || 5;
+            const row = document.createElement("div");
+            row.className = "player-row";
+
+            row.innerHTML = `<span><b>${escapeHtml(ch.fromName)}</b> fordert dich heraus! <span class="badge-rounds">${roundsCount} Runden</span></span>`;
+
+            const btnGroup = document.createElement("div");
+            btnGroup.style.display = "flex";
+            btnGroup.style.gap = "6px";
+
+            const acceptBtn = document.createElement("button");
+            acceptBtn.className = "btn btn-success";
+            acceptBtn.innerText = "Annehmen";
+            acceptBtn.onclick = () => acceptChallenge(ch);
+
+            const declineBtn = document.createElement("button");
+            declineBtn.className = "btn btn-danger";
+            declineBtn.innerText = "✕";
+            declineBtn.onclick = () => remove(ref(db, `math/challenges/${currentUser.uid}/${fromUid}`));
+
+            btnGroup.appendChild(acceptBtn);
+            btnGroup.appendChild(declineBtn);
+            row.appendChild(btnGroup);
+            challengesListEl.appendChild(row);
+        });
+    }
+
+    // Aufgabengenerator (~10 Sekunden Kopfrechen-Niveau)
+    function generateMathTask() {
+        const type = Math.floor(Math.random() * 5);
+        const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+        if (type === 0) {
+            // Zweistellig × Einstellig ± Zweistellig (z. B. 17 × 8 - 29)
+            const a = rand(13, 24);
+            const b = rand(6, 9);
+            const c = rand(15, 49);
+            if (Math.random() < 0.5) {
+                return { text: `${a} × ${b} + ${c}`, answer: a * b + c };
+            } else {
+                return { text: `${a} × ${b} − ${c}`, answer: a * b - c };
+            }
+        } else if (type === 1) {
+            // Zweistellig × Zweistellig im unteren Bereich (z. B. 14 × 16)
+            const a = rand(12, 19);
+            const b = rand(12, 18);
+            return { text: `${a} × ${b}`, answer: a * b };
+        } else if (type === 2) {
+            // Glatte Division + zweistellige Addition/Subtraktion (z. B. 168 ÷ 7 + 47)
+            const divisor = rand(6, 9);
+            const quotient = rand(14, 28);
+            const dividend = divisor * quotient;
+            const c = rand(18, 55);
+            return { text: `${dividend} ÷ ${divisor} + ${c}`, answer: quotient + c };
+        } else if (type === 3) {
+            // Dreistellige Addition & Subtraktion kombiniert (z. B. 247 + 186 − 94)
+            const a = rand(140, 320);
+            const b = rand(110, 240);
+            const c = rand(45, 130);
+            return { text: `${a} + ${b} − ${c}`, answer: a + b - c };
+        } else {
+            // Prozentrechnung glatt (z. B. 15 % von 240 oder 35 % von 180)
+            const percents = [15, 25, 35, 45, 65, 75];
+            const p = percents[rand(0, percents.length - 1)];
+            const base = rand(4, 14) * 20;
+            return { text: `${p} % von ${base}`, answer: (p * base) / 100 };
+        }
+    }
+
+    async function acceptChallenge(challenge) {
+        await remove(ref(db, `math/challenges/${currentUser.uid}/${challenge.fromUid}`));
+
+        const newGameRef = push(ref(db, "math/games"));
+        const gameId = newGameRef.key;
+        const firstTask = generateMathTask();
+        const totalRounds = challenge.rounds || 5;
+
+        await set(newGameRef, {
+            player1: { uid: challenge.fromUid, name: challenge.fromName, score: 0 },
+            player2: { uid: currentUser.uid, name: currentUsername, score: 0 },
+            round: 1,
+            totalRounds: totalRounds,
+            roundState: "answering",
+            roundStartTime: Date.now(),
+            task: firstTask,
+            answers: {},
+            roundSummary: "",
+            status: "playing",
+            winner: null
+        });
+
+        await update(ref(db, "math/userActiveGame"), {
+            [challenge.fromUid]: gameId,
+            [currentUser.uid]: gameId
+        });
+    }
+
+    // 5. Spiel-Logik & Spielfeld
+    function joinGame(gameId) {
+        activeGameId = gameId;
+        lastRenderedRound = null;
+        isEvaluatingRound = false;
+
+        lobbyView.classList.add("hidden");
+        gameView.classList.remove("hidden");
+
+        if (unsubscribeGame) unsubscribeGame();
+        if (timerInterval) clearInterval(timerInterval);
+
+        timerInterval = setInterval(updateTimerAndCheckTimeout, 200);
+
+        unsubscribeGame = onValue(ref(db, `math/games/${gameId}`), (snapshot) => {
+            const data = snapshot.val();
+            if (!data) {
+                exitGameToLobby(true);
+                return;
+            }
+            activeGameData = data;
+            renderGameBoard();
+        });
+    }
+
+    function renderGameBoard() {
+        if (!activeGameData) return;
+        const { player1, player2, round, totalRounds, roundState, task, answers, roundSummary, status, winner } = activeGameData;
+        const maxRounds = totalRounds || 5;
+        const isHost = player1.uid === currentUser.uid;
+        const opponent = isHost ? player2 : player1;
+        const myAnswerObj = answers?.[currentUser.uid];
+
+        // Scoreboard aktualisieren
+        scoreP1Name.innerText = player1.name;
+        scoreP1Val.innerText = player1.score || 0;
+        scoreP2Name.innerText = player2.name;
+        scoreP2Val.innerText = player2.score || 0;
+
+        // Status-Banner aktualisieren
+        turnBanner.className = "turn-banner";
+        if (status === "finished") {
+            turnBanner.classList.add("turn-end");
+            timerWrapper.classList.add("hidden");
+            mathBox.classList.add("hidden");
+
+            if (winner === "draw") {
+                turnBanner.innerHTML = `🤝 Unentschieden! (${player1.score} : ${player2.score})`;
+            } else if (winner === currentUser.uid) {
+                turnBanner.innerHTML = `🏆 Du hast gewonnen! (${player1.score} : ${player2.score})`;
+            } else {
+                turnBanner.innerHTML = `💀 Verloren! ${escapeHtml(opponent.name)} hat gewonnen (${player1.score} : ${player2.score}).`;
+            }
+            return;
+        } else if (status === "aborted") {
+            turnBanner.classList.add("turn-end");
+            timerWrapper.classList.add("hidden");
+            mathBox.classList.add("hidden");
+            turnBanner.innerHTML = `🚪 Das Spiel wurde beendet.`;
+            return;
+        }
+
+        timerWrapper.classList.remove("hidden");
+        mathBox.classList.remove("hidden");
+        roundLabel.innerText = `Runde ${round} von ${maxRounds}`;
+        questionText.innerText = `${task.text} = ?`;
+
+        // Eingabefeld bei neuer Runde leeren und fokussieren
+        if (lastRenderedRound !== round && roundState === "answering") {
+            lastRenderedRound = round;
+            answerInput.value = "";
+            answerInput.disabled = false;
+            submitAnswerBtn.disabled = false;
+            setTimeout(() => answerInput.focus(), 50);
+        }
+
+        if (roundState === "answering") {
+            roundFeedback.classList.add("hidden");
+            if (myAnswerObj) {
+                turnBanner.classList.add("turn-opp");
+                turnBanner.innerHTML = `⏳ Deine Antwort (${myAnswerObj.value}) ist eingeloggt! Warte auf ${escapeHtml(opponent.name)}...`;
+                answerInput.disabled = true;
+                submitAnswerBtn.disabled = true;
+            } else {
+                turnBanner.classList.add("turn-me");
+                turnBanner.innerHTML = `⚡ Schnell rechnen! Du spielst gegen ${escapeHtml(opponent.name)}`;
+                answerInput.disabled = false;
+                submitAnswerBtn.disabled = false;
+            }
+
+            // Host wertet aus, sobald beide geantwortet haben
+            if (isHost && answers?.[player1.uid] && answers?.[player2.uid]) {
+                evaluateRound();
+            }
+        } else if (roundState === "reveal") {
+            turnBanner.classList.add("turn-end");
+            turnBanner.innerHTML = `📊 Rundenauswertung – Gleich geht's weiter...`;
+            answerInput.disabled = true;
+            submitAnswerBtn.disabled = true;
+            roundFeedback.classList.remove("hidden");
+            roundFeedback.innerHTML = roundSummary;
+        }
+    }
+
+    // Timer-Animation & Timeout-Prüfung
+    function updateTimerAndCheckTimeout() {
+        if (!activeGameData || activeGameData.status !== "playing") return;
+
+        if (activeGameData.roundState === "reveal") {
+            timerBar.style.width = "0%";
+            return;
+        }
+
+        const elapsed = Date.now() - activeGameData.roundStartTime;
+        const remaining = Math.max(0, ROUND_DURATION_MS - elapsed);
+        const pct = (remaining / ROUND_DURATION_MS) * 100;
+
+        timerBar.style.width = `${pct}%`;
+        if (pct < 30) {
+            timerBar.style.backgroundColor = "var(--danger)";
+        } else if (pct < 60) {
+            timerBar.style.backgroundColor = "var(--warning)";
+        } else {
+            timerBar.style.backgroundColor = "var(--primary)";
+        }
+
+        // Host beendet Runde bei Zeitablauf (+ 500ms Puffer für Netzwerklatenz)
+        const isHost = activeGameData.player1.uid === currentUser.uid;
+        if (isHost && elapsed >= ROUND_DURATION_MS + 500) {
+            evaluateRound();
+        }
+    }
+
+    // Antwort abschicken
+    answerForm.onsubmit = async (e) => {
+        e.preventDefault();
+        if (!activeGameData || activeGameData.status !== "playing" || activeGameData.roundState !== "answering") return;
+        if (activeGameData.answers?.[currentUser.uid]) return;
+
+        const val = parseInt(answerInput.value, 10);
+        if (isNaN(val)) return;
+
+        answerInput.disabled = true;
+        submitAnswerBtn.disabled = true;
+
+        await set(ref(db, `math/games/${activeGameId}/answers/${currentUser.uid}`), {
+            value: val,
+            time: Date.now()
+        });
+    };
+
+    // Runde auswerten (nur vom Host ausgeführt)
+    async function evaluateRound() {
+        if (isEvaluatingRound || !activeGameData || activeGameData.roundState !== "answering") return;
+        isEvaluatingRound = true;
+
+        const { player1, player2, task, answers, round, totalRounds } = activeGameData;
+        const maxRounds = totalRounds || 5;
+        const correct = task.answer;
+
+        const a1 = answers?.[player1.uid];
+        const a2 = answers?.[player2.uid];
+
+        const p1Correct = a1 && a1.value === correct;
+        const p2Correct = a2 && a2.value === correct;
+
+        let pts1 = 0;
+        let pts2 = 0;
+
+        if (p1Correct && p2Correct) {
+            if (a1.time <= a2.time) {
+                pts1 = 2;
+                pts2 = 1;
+            } else {
+                pts2 = 2;
+                pts1 = 1;
+            }
+        } else if (p1Correct) {
+            pts1 = 2;
+        } else if (p2Correct) {
+            pts2 = 2;
+        }
+
+        const newScore1 = (player1.score || 0) + pts1;
+        const newScore2 = (player2.score || 0) + pts2;
+
+        const p1Text = a1 ? `${a1.value} (${p1Correct ? `+${pts1} Pkt.` : "falsch"})` : "Keine Antwort (0 Pkt.)";
+        const p2Text = a2 ? `${a2.value} (${p2Correct ? `+${pts2} Pkt.` : "falsch"})` : "Keine Antwort (0 Pkt.)";
+
+        const summary = `
+            <div><b>Richtige Lösung: ${correct}</b></div>
+            <div style="margin-top:6px;">
+                • ${escapeHtml(player1.name)}: <b>${p1Text}</b><br>
+                • ${escapeHtml(player2.name)}: <b>${p2Text}</b>
+            </div>
+        `;
+
+        await update(ref(db, `math/games/${activeGameId}`), {
+            roundState: "reveal",
+            roundSummary: summary,
+            "player1/score": newScore1,
+            "player2/score": newScore2
+        });
+
+        // Nach 3,5 Sekunden nächste Runde starten oder Spiel beenden
+        setTimeout(async () => {
+            if (!activeGameId) return;
+            if (round >= maxRounds) {
+                let winner = "draw";
+                if (newScore1 > newScore2) winner = player1.uid;
+                else if (newScore2 > newScore1) winner = player2.uid;
+
+                await update(ref(db, `math/games/${activeGameId}`), {
+                    status: "finished",
+                    winner: winner
+                });
+            } else {
+                await update(ref(db, `math/games/${activeGameId}`), {
+                    round: round + 1,
+                    roundState: "answering",
+                    roundStartTime: Date.now(),
+                    task: generateMathTask(),
+                    answers: {},
+                    roundSummary: ""
+                });
+            }
+            isEvaluatingRound = false;
+        }, 3500);
+    }
+
+    // Spiel verlassen
+    leaveGameBtn.onclick = () => exitGameToLobby(true);
+
+    async function exitGameToLobby(updateDb) {
+        if (unsubscribeGame) {
+            unsubscribeGame();
+            unsubscribeGame = null;
+        }
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+        const oldGameId = activeGameId;
+        activeGameId = null;
+        activeGameData = null;
+        lastRenderedRound = null;
+        isEvaluatingRound = false;
+
+        gameView.classList.add("hidden");
+        lobbyView.classList.remove("hidden");
+
+        if (updateDb && currentUser) {
+            await remove(ref(db, `math/userActiveGame/${currentUser.uid}`));
+            if (oldGameId) {
+                const snap = await get(ref(db, `math/games/${oldGameId}`));
+                if (snap.exists() && snap.val().status === "playing") {
+                    await update(ref(db, `math/games/${oldGameId}`), { status: "aborted" });
+                }
+            }
+        }
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.innerText = text || "";
+        return div.innerHTML;
+    }
+</script>
+</body>
+</html>
+
