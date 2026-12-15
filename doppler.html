@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <title>Verdoppler</title>
+</head>
+<body>
+
+  <p>Klicke auf den Button, um diese Seite zu verdoppeln.</p>
+  <button onclick="verdoppeln()">Verdoppeln</button>
+
+  <script>
+    function verdoppeln() {
+      const code = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([code + '\n' + code], { type: 'text/html;charset=utf-8' });
+      window.location.href = URL.createObjectURL(blob);
+    }
+  </script>
+
+</body>
+</html>
